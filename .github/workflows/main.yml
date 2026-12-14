@@ -135,6 +135,17 @@ jobs:
                                      "#define CONFIG_IOCTL_CFG80211", source, count=1, flags=re.M)
               if count != 1:
                   raise SystemExit("autoconf.h: cannot enable CONFIG_IOCTL_CFG80211")
+          # Enable the TP-Link TL-WN722N RTL8188EUS adapter's onboard LED.
+          # CONFIG_RTW_LED enables the driver's software LED control path.
+          p = Path("include/autoconf.h")
+          source = p.read_text()
+          led_disabled = "/* #define CONFIG_RTW_LED */"
+          if source.count(led_disabled) != 1:
+              raise SystemExit("autoconf.h: expected exactly one disabled CONFIG_RTW_LED")
+          source = source.replace(led_disabled, "#define CONFIG_RTW_LED", 1)
+          p.write_text(source)
+          if "#define CONFIG_RTW_LED" not in p.read_text():
+              raise SystemExit("autoconf.h: CONFIG_RTW_LED enable verification failed")
           if "#define RTW_SINGLE_WIPHY" in source:
               raise SystemExit("RTW_SINGLE_WIPHY unexpectedly enabled; refusing to change wiphy mode")
           # AP-mode station association must use cfg80211_new_sta()/cfg80211_del_sta(),
